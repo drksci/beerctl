@@ -5,3 +5,7 @@ docs/BUILD-GUIDE.html
 build/
 *.hex
 *.elf
+*-backups/
+*.kicad_prl
+fp-info-cache
+__pycache__/
