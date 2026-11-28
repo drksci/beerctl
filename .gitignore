@@ -1,0 +1,7 @@
+.DS_Store
+.archive/
+docs/fonts/
+docs/BUILD-GUIDE.html
+build/
+*.hex
+*.elf
