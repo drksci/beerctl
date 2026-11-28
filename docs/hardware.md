@@ -73,6 +73,18 @@ The Nano has fewer pins than the socket, so pins 25 to 28 are checked in a secon
 
 Finished plug and Nano, to scale, with the Nano on its back as it sits in the build. Pad positions come from the standard KiCad footprints in [`hardware/footprints/`](../hardware/footprints). The Nano's rows are 15.24 mm apart and the socket's are 7.62 mm, which is why the Nano cannot sit in the socket. Either GND pin on the Nano will do for socket pin 24. The same map, as data, is in [`hardware/netlist.csv`](../hardware/netlist.csv).
 
+## Schematic
+
+<p align="center"><img src="img/schematic.svg" alt="Schematic: 28-pin socket plug J1 joined to Arduino Nano A1 by named nets" width="900"></p>
+
+The same wiring as a KiCad schematic, in [`hardware/beerctl-plug/`](../hardware/beerctl-plug). It is generated from `netlist.csv` by `tools/schematic.py`; see [`hardware/README.md`](../hardware/README.md).
+
+## Adapter board
+
+<p align="center"><img src="img/adapter-board.svg" alt="Adapter board, front and back copper: Nano pads outside, plug pads inside, every lead routed" width="900"></p>
+
+A two-layer board that would replace the flying leads, with the Nano standing over the plug. It is provisional and should not be ordered until the sniff stage confirms the pin map; see [`hardware/README.md`](../hardware/README.md).
+
 ## Display and touch board
 
 Two 2-digit displays (REL on the left, SET on the right), a RUN LED and four spring touch plates with their own touch chip and 78L05 regulator. Ribbon X1 carries segments `A F G B C E D`; X14 carries ground, supply, five lines and `H` (the decimal point). The segments reach the ribbon through an 18-pin sink driver and a bank of eight resistors, so the display is probably common anode with the digit transistors on the display board.
