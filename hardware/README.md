@@ -1,12 +1,13 @@
 # Hardware design files
 
-Code, wiring, schematic and physical layout for the finished plug.
+Code, wiring, schematic, adapter board and physical layout for the finished plug.
 
 | View | File | What it holds |
 |---|---|---|
 | Code | [`firmware/beerctl/`](../firmware/beerctl) | Arduino sketch. Pin assignments are in `config.h`. |
 | Wiring | [`netlist.csv`](netlist.csv) | One row per socket pin: traced function, confidence, the Nano pin it uses on the rig and in the finished plug. |
 | Schematic | [`beerctl-plug/`](beerctl-plug) | KiCad project: the Nano (`A1`) and the 28-pin plug (`J1`), built from `netlist.csv`. |
+| Board | [`beerctl-plug/beerctl-plug.kicad_pcb`](beerctl-plug/beerctl-plug.kicad_pcb) | Stacked adapter board: the Nano over the plug, two copper layers, routed. Provisional. |
 | Physical | [`docs/img/physical-wiring.svg`](../docs/img/physical-wiring.svg) | Plug and Nano to scale with every lead, drawn from the footprints below. |
 
 <p align="center"><img src="../docs/img/physical-wiring.svg" alt="Finished plug and Nano to scale, with each lead routed from a plug cup to a Nano pad" width="820"></p>
@@ -21,11 +22,27 @@ The pin map is the bank 1 map from the rig, and stays provisional until the snif
 
 - Each net is named `S<socket pin>_<Nano pin>`, for example `S15_A6`. Socket pin 5 is `+5V` and pin 24 is `GND`, tied to both of the Nano's ground pins.
 - Socket pins 21 to 23 and 25 to 28, and the Nano's D0, D1, D13, 3V3, AREF, VIN and both resets, carry no-connect marks.
-- `J1` has the `DIP-28_W7.62mm_Socket` footprint and `A1` has `Arduino_Nano`, so the sheet is ready for a board layout.
+- `J1` has the `DIP-28_W7.62mm_Socket` footprint and `A1` has `Arduino_Nano`, which is what the board below uses.
 - The picture above is drawn by the same script from the same data, in the guide's figure style and wire colours. It is not KiCad's own plot.
-- When `kicad-cli` is installed the script also exports KiCad's netlist from the sheet and compares it pin for pin with the CSV. Without it, the sheet and the picture are still written.
+- When `kicad-cli` is installed the script also exports KiCad's netlist from the sheet and compares it pin for pin with the CSV, and with KiCad 8 or later it runs the electrical rules check. Without it, the sheet and the picture are still written.
+- Checked with KiCad 9.0.9: the netlist matches the CSV and ERC reports nothing, apart from notes that the stock libraries were not configured on the machine that ran it.
 
 `symbols/beerctl.kicad_sym` holds the five library symbols the sheet uses (`Arduino_Nano_v3.x`, `Conn_02x14_Counter_Clockwise`, `+5V`, `GND`, `PWR_FLAG`), copied from the KiCad symbol library under the same licence as the footprints. The Nano symbol is flattened, because the library defines it as an extension of `Arduino_Nano_v2.x`.
+
+## Adapter board
+
+<p align="center"><img src="../docs/img/adapter-board.svg" alt="Adapter board, front and back copper: Nano pads outside, plug pads inside, every lead routed" width="900"></p>
+
+`beerctl-plug/beerctl-plug.kicad_pcb` replaces the flying leads with a 47.8 × 30.8 mm two-layer board. It is written by `tools/board.py` from the same CSV, so run the script after any change to the pin map.
+
+**Do not order it yet.** It follows the bank 1 pin map, which the sniff stage has not confirmed. Nobody has checked that a Nano standing over the U1 socket clears the parts around it, or which way the USB socket should face; the board puts USB at the socket's notch end.
+
+- The Nano stands on socket strips on the front. The plug is two 14-way machined pin strips soldered so the pins leave the back and go into the U1 socket. Solder the plug strips before the Nano's strips, because the plug's joints end up under the Nano.
+- The plug's rows sit between the Nano's rows and half a pitch along, so tracks leaving the plug pass between the Nano's pads.
+- Plug pins 1 to 12 step straight across to D2 to D12 on the front. Pins 15 to 20 and ground go out to lanes beside the A row on the back. 5 V, A0 and A1 cross under the Nano on the back.
+- Signal tracks are 0.25 mm, 5 V and ground 0.4 mm, vias 0.6 mm with a 0.3 mm hole, clearance at least 0.2 mm.
+- The pads take their position, size and hole from the footprints below, but the board carries its own plain copies of them, because these footprint files are in a newer format than KiCad 9 reads.
+- Checked with KiCad 9.0.9: DRC with schematic parity reports nothing. The script also checks clearance and that every net is in one piece without KiCad.
 
 ## Footprints
 
@@ -33,4 +50,3 @@ The pin map is the bank 1 map from the rig, and stays provisional until the snif
 
 The KiCad libraries are licensed [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with an exception for designs that use them; see the [KiCad library licence](https://www.kicad.org/libraries/license/). Sources: <https://gitlab.com/kicad/libraries/kicad-footprints> and <https://gitlab.com/kicad/libraries/kicad-symbols>.
 
-There is no board file yet. A stacked adapter board is possible, because the socket's rows fit between the Nano's, and has not been drawn. It should wait until the sniff stage has confirmed the pin map.

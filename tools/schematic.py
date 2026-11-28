@@ -359,13 +359,31 @@ def verify(expected):
             nodes = {n for n in nodes if not n.startswith("#")}
             if len(nodes) > 1 or not m.group(1).startswith("unconnected-"):
                 got[m.group(1).lstrip("/")] = nodes
+    erc = run_erc(cli, sch)
     if got != expected:
         for k in sorted(set(got) | set(expected)):
             if got.get(k) != expected.get(k):
                 print(f"MISMATCH {k}: csv {sorted(expected.get(k, []))} schematic {sorted(got.get(k, []))}")
         return 1
     print(f"netlist check passed: {len(got)} nets in the schematic match netlist.csv")
-    return 0
+    return erc
+
+
+def run_erc(cli, sch):
+    """KiCad's electrical rules check; kicad-cli has it from KiCad 8."""
+    import json
+    with tempfile.TemporaryDirectory() as tmp:
+        rep = Path(tmp) / "erc.json"
+        subprocess.run([cli, "sch", "erc", "--format", "json", "--severity-all", "-o", str(rep), str(sch)], capture_output=True)
+        if not rep.exists():
+            print("this kicad-cli has no ERC command (needs KiCad 8 or later): ERC skipped")
+            return 0
+        found = [v for s in json.loads(rep.read_text()).get("sheets", []) for v in s.get("violations", [])
+                 if v.get("type") not in ("lib_symbol_issues", "footprint_link_issues")]        # the stock symbol libraries may not be configured where this runs
+    for v in found:
+        print(f'KiCad ERC {v.get("severity")}: {v.get("description")}: ' + "; ".join(i.get("description", "") for i in v.get("items", [])))
+    print(f"KiCad ERC: {len(found)} items")
+    return 1 if any(v.get("severity") == "error" for v in found) else 0
 
 
 if __name__ == "__main__":

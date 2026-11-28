@@ -79,6 +79,12 @@ Finished plug and Nano, to scale, with the Nano on its back as it sits in the bu
 
 The same wiring as a KiCad schematic, in [`hardware/beerctl-plug/`](../hardware/beerctl-plug). It is generated from `netlist.csv` by `tools/schematic.py`; see [`hardware/README.md`](../hardware/README.md).
 
+## Adapter board
+
+<p align="center"><img src="img/adapter-board.svg" alt="Adapter board, front and back copper: Nano pads outside, plug pads inside, every lead routed" width="900"></p>
+
+A two-layer board that would replace the flying leads, with the Nano standing over the plug. It is provisional and should not be ordered until the sniff stage confirms the pin map; see [`hardware/README.md`](../hardware/README.md).
+
 ## Display and touch board
 
 Two 2-digit displays (REL on the left, SET on the right), a RUN LED and four spring touch plates with their own touch chip and 78L05 regulator. Ribbon X1 carries segments `A F G B C E D`; X14 carries ground, supply, five lines and `H` (the decimal point). The segments reach the ribbon through an 18-pin sink driver and a bank of eight resistors, so the display is probably common anode with the digit transistors on the display board.

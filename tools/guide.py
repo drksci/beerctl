@@ -5,12 +5,17 @@ Usage: python3 tools/guide.py
 PDF export uses headless Google Chrome.
 """
 import html
+import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = next((c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/opt/pw-browsers/chromium",
+                            shutil.which("google-chrome"), shutil.which("chromium"), shutil.which("chromium-browser"))
+               if c and Path(c).exists()), "google-chrome")
 
 COL = {
     "seg": "#d9730d", "dig": "#1f6feb", "load": "#c2338b", "buz": "#8a3ffc",
@@ -702,6 +707,11 @@ def fig_physical():
     return "".join(o)
 
 
+def kicad_figure(name):
+    """A figure drawn by tools/schematic.py or tools/board.py, both of which read hardware/netlist.csv."""
+    return (DOCS / "img" / f"{name}.svg").read_text()
+
+
 def export_netlist():
     """hardware/netlist.csv: one row per socket pin, for the rig and for the finished plug."""
     rows = ["socket_pin,traced_function,confidence,rig_nano_pin,plug_nano_pin"]
@@ -734,6 +744,9 @@ def export_figures():
 
 
 def build():
+    export_netlist()                                             # the schematic and board are drawn from the CSV, so write it first
+    for tool in ("schematic.py", "board.py"):
+        subprocess.run([sys.executable, str(ROOT / "tools" / tool)], check=True)
     parts, _ = parts_table(PARTS)
     body = f"""
 <section class="first">
@@ -954,6 +967,22 @@ Leads are drawn short; the real ones are 150 mm. Bank 1 pin map; provisional unt
 </section>
 
 <section>
+<h2>Schematic</h2>
+<figure class="frame">{kicad_figure("schematic")}
+<figcaption>The same wiring as a KiCad schematic, <code>hardware/beerctl-plug/beerctl-plug.kicad_sch</code>, written from <code>hardware/netlist.csv</code>
+by <code>tools/schematic.py</code>. A tag is a net: the same name on the plug and on the Nano is one lead.</figcaption></figure>
+</section>
+
+<section>
+<h2>Adapter board</h2>
+<figure class="frame">{kicad_figure("adapter-board")}
+<figcaption>A two-layer board that replaces the flying leads: the Nano stands on socket strips on the front and the plug's pins leave the back.
+It is <code>beerctl-plug.kicad_pcb</code> in the same folder, written by <code>tools/board.py</code>.</figcaption></figure>
+<div class="warn"><b>Do not order it yet.</b>The board follows the bank 1 pin map. Have it made only after stage 3 has confirmed every pin,
+and check that the Nano clears the parts around U1 when it stands over the socket.</div>
+</section>
+
+<section>
 <h2>Using it</h2>
 <table><thead><tr><th>Touch</th><th>Does</th></tr></thead><tbody>
 <tr><td>UP / DOWN</td><td>First touch shows the setpoint. More touches change it; holding repeats. Saved after a few seconds.</td></tr>
@@ -986,7 +1015,8 @@ and the compressor stays off. Messages are in <code>firmware/beerctl/messages.h<
     out = DOCS / "BUILD-GUIDE.html"
     out.write_text(page)
     pdf = DOCS / "BUILD-GUIDE.pdf"
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+    sandbox = ["--no-sandbox"] if sys.platform == "linux" and os.geteuid() == 0 else []   # Chrome refuses its sandbox as root
+    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", *sandbox,
                     f"--print-to-pdf={pdf}", out.as_uri()], check=True, capture_output=True)
     export_figures()
     export_netlist()
