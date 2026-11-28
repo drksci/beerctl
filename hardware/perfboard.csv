@@ -1,0 +1,22 @@
+net,plug_pin,nano_pin,nano_pad,joint,from_hole,to_hole,wire_mm,traced_function
+S01_D2,1,D2,5,bare link,c1 r3,c0 r4,,load driver input
+S02_D3,2,D3,6,bare link,c1 r4,c0 r5,,load driver input
+S03_D4,3,D4,7,bare link,c1 r5,c0 r6,,load driver input
+S04_D5,4,D5,8,bare link,c1 r6,c0 r7,,load driver input
++5V,5,5V,27,insulated wire,c1 r7,c6 r3,29,5 V supply (VDD)
+S06_D6,6,D6,9,solder bridge,c1 r8,c0 r8,,load driver or segment
+S07_D7,7,D7,10,solder bridge,c1 r9,c0 r9,,load driver or segment
+S08_D8,8,D8,11,solder bridge,c1 r10,c0 r10,,buzzer (Q4)
+S09_D9,9,D9,12,solder bridge,c1 r11,c0 r11,,segment
+S10_D10,10,D10,13,solder bridge,c1 r12,c0 r12,,segment
+S11_D11,11,D11,14,solder bridge,c1 r13,c0 r13,,segment
+S12_D12,12,D12,15,solder bridge,c1 r14,c0 r14,,segment
+S13_A0,13,A0,19,insulated wire,c1 r15,c6 r11,29,segment or sensor
+S14_A1,14,A1,20,insulated wire,c1 r16,c6 r10,34,segment or sensor
+S15_A6,15,A6,25,insulated wire,c4 r16,c6 r5,39,temperature sensor (NTC)
+S16_A2,16,A2,21,insulated wire,c4 r15,c6 r9,26,display digit or key line
+S17_A3,17,A3,22,insulated wire,c4 r14,c6 r8,26,display digit or key line
+S18_A4,18,A4,23,insulated wire,c4 r13,c6 r7,26,display digit or key line
+S19_A5,19,A5,24,insulated wire,c4 r12,c6 r6,26,display digit or key line
+S20_A7,20,A7,26,insulated wire,c4 r11,c6 r4,29,display digit or key line
+GND,24,GND,29,insulated wire,c4 r7,c6 r1,26,ground (VSS)

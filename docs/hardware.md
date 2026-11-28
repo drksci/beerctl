@@ -79,11 +79,17 @@ Finished plug and Nano, to scale, with the Nano on its back as it sits in the bu
 
 The same wiring as a KiCad schematic, in [`hardware/beerctl-plug/`](../hardware/beerctl-plug). It is generated from `netlist.csv` by `tools/schematic.py`; see [`hardware/README.md`](../hardware/README.md).
 
+## Perfboard build
+
+<p align="center"><img src="img/perfboard.svg" alt="Perfboard layout: parts from above, joints on the solder side, and the stack from the side" width="900"></p>
+
+The Nano standing over the socket on off-the-shelf perfboard, with nothing to order. The Nano and the plug share the 2.54 mm pin spacing; only their row widths differ. Untested and provisional; parts, steps and cautions are in [`hardware/README.md`](../hardware/README.md), and the joints are listed in [`hardware/perfboard.csv`](../hardware/perfboard.csv).
+
 ## Adapter board
 
 <p align="center"><img src="img/adapter-board.svg" alt="Adapter board, front and back copper: Nano pads outside, plug pads inside, every lead routed" width="900"></p>
 
-A two-layer board that would replace the flying leads, with the Nano standing over the plug. It is provisional and should not be ordered until the sniff stage confirms the pin map; see [`hardware/README.md`](../hardware/README.md).
+The fabricated version of the perfboard build: a two-layer board that has to be ordered, with plug pins Jaycar does not stock. It is provisional and should not be ordered until the sniff stage confirms the pin map; see [`hardware/README.md`](../hardware/README.md).
 
 ## Display and touch board
 

@@ -745,7 +745,7 @@ def export_figures():
 
 def build():
     export_netlist()                                             # the schematic and board are drawn from the CSV, so write it first
-    for tool in ("schematic.py", "board.py"):
+    for tool in ("schematic.py", "perfboard.py", "board.py"):
         subprocess.run([sys.executable, str(ROOT / "tools" / tool)], check=True)
     parts, _ = parts_table(PARTS)
     body = f"""
@@ -974,9 +974,19 @@ by <code>tools/schematic.py</code>. A tag is a net: the same name on the plug an
 </section>
 
 <section>
+<h2>Perfboard build</h2>
+<figure class="frame">{kicad_figure("perfboard")}
+<figcaption>The Nano standing over the socket on shop perfboard, with nothing to order. The Nano and the plug share the 2.54 mm pin spacing;
+only their row widths differ, 6 holes against 3. The joints are listed in <code>hardware/perfboard.csv</code>, and the parts and steps are in <code>hardware/README.md</code>.</figcaption></figure>
+<div class="warn"><b>Untested, and optional.</b>The flying-lead plug in stage 5 needs none of this. Plug pin 5 (5 V) sits beside D5, and plug pin 1 beside the Nano's GND pad:
+neither pair may bridge. Try one post in a cup and offer the stack up to the fridge before making all 28, and build it only after stage 3 has confirmed every pin.</div>
+</section>
+
+<section>
 <h2>Adapter board</h2>
 <figure class="frame">{kicad_figure("adapter-board")}
-<figcaption>A two-layer board that replaces the flying leads: the Nano stands on socket strips on the front and the plug's pins leave the back.
+<figcaption>The fabricated version of the perfboard build. It has to be ordered from a board house, and its plug pins are machined male pin strips, which Jaycar does not stock.
+The Nano stands on socket strips on the front and the plug's pins leave the back.
 It is <code>beerctl-plug.kicad_pcb</code> in the same folder, written by <code>tools/board.py</code>.</figcaption></figure>
 <div class="warn"><b>Do not order it yet.</b>The board follows the bank 1 pin map. Have it made only after stage 3 has confirmed every pin,
 and check that the Nano clears the parts around U1 when it stands over the socket.</div>
