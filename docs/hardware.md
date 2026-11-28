@@ -67,6 +67,12 @@ Socket pins 6 to 12 go to the Nano pin with the same number, pins 1 to 4 go to D
 
 The Nano has fewer pins than the socket, so pins 25 to 28 are checked in a second pass ("bank 2") by moving the plug ends of the four D2 to D5 links. D13 is left unused because its on-board LED would load whatever it listened to, and D0 and D1 stay free for USB serial. A6 and A7 are analogue-only on a Nano, so socket pins 15 and 20 can be read on the rig and not driven.
 
+## Physical wiring
+
+<p align="center"><img src="img/physical-wiring.svg" alt="Finished plug and Nano to scale, with each lead routed from a plug cup to a Nano pad" width="820"></p>
+
+Finished plug and Nano, to scale, with the Nano on its back as it sits in the build. Pad positions come from the standard KiCad footprints in [`hardware/footprints/`](../hardware/footprints). The Nano's rows are 15.24 mm apart and the socket's are 7.62 mm, which is why the Nano cannot sit in the socket. Either GND pin on the Nano will do for socket pin 24. The same map, as data, is in [`hardware/netlist.csv`](../hardware/netlist.csv).
+
 ## Display and touch board
 
 Two 2-digit displays (REL on the left, SET on the right), a RUN LED and four spring touch plates with their own touch chip and 78L05 regulator. Ribbon X1 carries segments `A F G B C E D`; X14 carries ground, supply, five lines and `H` (the decimal point). The segments reach the ribbon through an 18-pin sink driver and a bank of eight resistors, so the display is probably common anode with the digit transistors on the display board.

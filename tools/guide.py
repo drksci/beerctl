@@ -612,6 +612,107 @@ a { color: var(--pen-blue); text-decoration: none; }
 """
 
 
+# ---------------------------------------------------------------- physical view from real footprints
+HW = ROOT / "hardware"
+NANO_PAD_NAMES = ["TX1", "RX0", "RST", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12",
+                  "D13", "3V3", "REF", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "5V", "RST", "GND", "VIN"]
+# Finished plug: socket pin -> Nano pad number in the KiCad footprint (bank 1 map; provisional until the sniff stage).
+FINAL_NET = {1: 5, 2: 6, 3: 7, 4: 8, 6: 9, 7: 10, 8: 11, 9: 12, 10: 13, 11: 14, 12: 15,
+             13: 19, 14: 20, 16: 21, 17: 22, 18: 23, 19: 24, 15: 25, 20: 26, 5: 27, 24: 29}
+
+
+def footprint_pads(name):
+    """Pad number -> (x, y) in mm, read from a KiCad .kicad_mod file in hardware/footprints/."""
+    import re
+    text = (HW / "footprints" / name).read_text()
+    pads = re.findall(r'\(pad\s+"?(\w+)"?\s+thru_hole\s+\w+\s*\(at\s+([-\d.]+)\s+([-\d.]+)', text)
+    return {int(n): (float(x), float(y)) for n, x, y in pads}
+
+
+def fig_physical():
+    """Finished wiring, to scale, drawn from the KiCad Arduino_Nano and DIP-28_W7.62mm_Socket footprints."""
+    nano, plug = footprint_pads("Arduino_Nano.kicad_mod"), footprint_pads("DIP-28_W7.62mm_Socket.kicad_mod")
+    K, LANE = 11.0, 1.27                       # px per mm, lead spacing in mm
+    NX, NY = 0.0, 0.0                          # Nano origin (mm): pin-side view, USB to the right, D row on top
+    PX, PY = (35.56 - 33.02) / 2, 15.24 + 18.5 # plug origin: seen from the wire side, pin 1 bottom-left
+    npos = {n: (NX + y, NY + x) for n, (x, y) in nano.items()}
+    ppos = {n: (PX + y, PY + (7.62 - x)) for n, (x, y) in plug.items()}
+    top, right, bottom = NY - 1.27 - 3.0, NX + 41.91 + 4.5, PY + 7.62 + 1.6 + 2.5
+    ox, oy = 17.0, -(top - 10 * LANE) + 4.0
+    W = (ox + right + 14 * LANE + 5) * K
+    H = (oy + bottom + 12 * LANE + 4) * K
+    X = lambda mm: round((ox + mm) * K, 1)
+    Y = lambda mm: round((oy + mm) * K, 1)
+    o = [f'<svg viewBox="0 0 {W:.0f} {H:.0f}" role="img" aria-label="Finished wiring, to scale">']
+    # boards
+    o.append(f'<rect x="{X(NX - 3.81)}" y="{Y(NY - 1.27)}" width="{45.72 * K}" height="{17.78 * K}" fill="#0b5394"/>')
+    o.append(f'<rect x="{X(NX + 38.6)}" y="{Y(NY + 3.1)}" width="{7.4 * K}" height="{9.0 * K}" rx="{1.2 * K}" fill="#bdb9b0" stroke="#595854"/>')
+    o.append(f'<text x="{X(NX + 42.3)}" y="{Y(NY + 8.1)}" text-anchor="middle" font-size="10" fill="#141413">USB-C</text>')
+    for i in range(3):
+        for j in range(2):
+            o.append(f'<rect x="{X(NX - 2.9 + j * 2.54) - 5}" y="{Y(NY + 5.08 + i * 2.54) - 5}" width="10" height="10" fill="#141413"/>')
+    o.append(f'<text x="{X(NX + 17.8)}" y="{Y(NY + 8.1)}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">NANO, pin side up</text>')
+    o.append(f'<rect x="{X(PX - 1.27)}" y="{Y(PY - 1.27)}" width="{35.56 * K}" height="{10.16 * K}" rx="3" fill="#141413"/>')
+    o.append(f'<circle cx="{X(PX - 1.27)}" cy="{Y(PY + 3.81)}" r="{1.0 * K}" fill="#f1f0ec"/>')
+    o.append(f'<text x="{X(PX + 16.5)}" y="{Y(PY + 4.25)}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#cbc7be">PLUG, wire side up</text>')
+    # leads
+    def path(pts, col):
+        d = "M" + " L".join(f"{X(x)},{Y(y)}" for x, y in pts)
+        return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" opacity="0.92"/>'
+    gap0 = NY + 15.24 + 2.6
+    gap_lane = {24: 0, 5: 1, 20: 2, 15: 3, 19: 4, 18: 5, 17: 6, 16: 7, 14: 8, 13: 9}
+    around = [14, 13, 12, 11, 10, 9, 8, 7, 6, 4, 3, 2, 1]        # innermost first
+    for s_pin, n_pad in FINAL_NET.items():
+        col = COL[PINS[s_pin][1]]
+        (sx, sy), (nx, ny) = ppos[s_pin], npos[n_pad]
+        if s_pin >= 15:                                           # plug top row -> Nano A row, across the gap
+            gy = gap0 + gap_lane[s_pin] * LANE
+            pts = [(sx, sy), (sx, gy), (nx, gy), (nx, ny)]
+        elif s_pin == 5:                                          # 5 V passes up between the plug's columns
+            gy = gap0 + gap_lane[5] * LANE
+            pts = [(sx, sy), (sx - 1.27, sy - 1.6), (sx - 1.27, gy), (nx, gy), (nx, ny)]
+        else:
+            k = around.index(s_pin)
+            by, rx = bottom + k * LANE, right + k * LANE
+            if s_pin in (13, 14):                                 # back into the gap from the USB side
+                gy = gap0 + gap_lane[s_pin] * LANE
+                pts = [(sx, sy), (sx, by), (rx, by), (rx, gy), (nx, gy), (nx, ny)]
+            else:                                                 # round the USB end to the D row
+                ty = top - (k - 2) * LANE
+                pts = [(sx, sy), (sx, by), (rx, by), (rx, ty), (nx, ty), (nx, ny)]
+        o.append(path(pts, col))
+    # pads and labels on top of the leads
+    used_n = set(FINAL_NET.values())
+    for n, (x, y) in npos.items():
+        on_top = n <= 15
+        o.append(f'<circle cx="{X(x)}" cy="{Y(y)}" r="{0.8 * K}" fill="{"#d4a017" if n in used_n else "#8a877f"}" stroke="#fff" stroke-width="1"/>')
+        o.append(f'<text x="{X(x)}" y="{Y(y + (2.35 if on_top else -1.55))}" text-anchor="middle" font-size="9.4" font-weight="600" fill="#fff">{NANO_PAD_NAMES[n - 1]}</text>')
+    for n, (x, y) in ppos.items():
+        wired = n in FINAL_NET
+        o.append(f'<circle cx="{X(x)}" cy="{Y(y)}" r="{0.95 * K}" fill="{"#d4a017" if wired else "#595854"}" stroke="#fff" stroke-width="1"/>')
+        o.append(f'<text x="{X(x)}" y="{Y(y) + 3.6}" text-anchor="middle" font-size="9.6" font-weight="700" fill="#141413">{n}</text>')
+    # dimensions
+    def dim(x, y1, y2, label):
+        return (f'<line x1="{X(x)}" y1="{Y(y1)}" x2="{X(x)}" y2="{Y(y2)}" stroke="#595854" stroke-width="1"/>'
+                f'<line x1="{X(x) - 4}" y1="{Y(y1)}" x2="{X(x) + 4}" y2="{Y(y1)}" stroke="#595854"/><line x1="{X(x) - 4}" y1="{Y(y2)}" x2="{X(x) + 4}" y2="{Y(y2)}" stroke="#595854"/>'
+                f'<text x="{X(x) - 6}" y="{Y((y1 + y2) / 2) + 4}" text-anchor="end" font-size="10.5" fill="#595854">{label}</text>')
+    o.append(dim(NX - 5.6, NY, NY + 15.24, "15.24 mm"))
+    o.append(dim(PX - 3.6, PY, PY + 7.62, "7.62 mm"))
+    o.append("</svg>")
+    return "".join(o)
+
+
+def export_netlist():
+    """hardware/netlist.csv: one row per socket pin, for the rig and for the finished plug."""
+    rows = ["socket_pin,traced_function,confidence,rig_nano_pin,plug_nano_pin"]
+    for n in range(1, 29):
+        func, _, rig, conf = PINS[n]
+        rig = "" if rig.startswith("none") else rig
+        final = NANO_PAD_NAMES[FINAL_NET[n] - 1] if n in FINAL_NET else ""
+        rows.append(f'{n},{func},{conf},{rig},{final}')
+    (HW / "netlist.csv").write_text("\n".join(rows) + "\n")
+
+
 def export_figures():
     """Write each figure as a standalone SVG in docs/img/ (GitHub renders them from the Markdown pages)."""
     import base64
@@ -620,7 +721,7 @@ def export_figures():
     photo = base64.b64encode((DOCS / "main-board-top.jpg").read_bytes()).decode()
     figs = {"system": fig_system, "finished-build": fig_plug, "parts-chain": fig_chain, "main-board": fig_board,
             "socket-pinout": fig_socket, "nano-pinout": fig_nano, "adapter-stack": fig_stack, "breadboard": fig_breadboard,
-            "rig-modes": fig_modes, "segments": fig_segments, "thermostat": fig_thermostat, "solder-cup": fig_cup}
+            "rig-modes": fig_modes, "physical-wiring": fig_physical, "segments": fig_segments, "thermostat": fig_thermostat, "solder-cup": fig_cup}
     for name, fn in figs.items():
         svg = fn().replace('href="main-board-top.jpg"', f'href="data:image/jpeg;base64,{photo}"')
         head, rest = svg.split(">", 1)
@@ -844,6 +945,15 @@ With the fridge unplugged, USB alone lights the display but not the fans or rela
 </section>
 
 <section>
+<h2>Wiring, to scale</h2>
+<figure class="frame">{fig_physical()}
+<figcaption>Finished plug and Nano drawn from the standard KiCad footprints, with the Nano on its back as it sits in the build.
+The Nano's rows are 15.24 mm apart and the socket's 7.62 mm, which is why the Nano cannot sit in the socket.
+Leads are drawn short; the real ones are 150 mm. Bank 1 pin map; provisional until stage 3 confirms it. Either GND pin on the Nano will do for socket pin 24.</figcaption></figure>
+<p>The same map is in <code>hardware/netlist.csv</code>.</p>
+</section>
+
+<section>
 <h2>Using it</h2>
 <table><thead><tr><th>Touch</th><th>Does</th></tr></thead><tbody>
 <tr><td>UP / DOWN</td><td>First touch shows the setpoint. More touches change it; holding repeats. Saved after a few seconds.</td></tr>
@@ -879,6 +989,7 @@ and the compressor stays off. Messages are in <code>firmware/beerctl/messages.h<
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={pdf}", out.as_uri()], check=True, capture_output=True)
     export_figures()
+    export_netlist()
     print(out, pdf, sep="\n")
 
 
