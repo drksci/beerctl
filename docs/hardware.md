@@ -75,7 +75,7 @@ Finished plug and Nano, to scale, with the Nano on its back as it sits in the bu
 
 ## Schematic
 
-<p align="center"><img src="img/schematic.svg" alt="KiCad schematic: 28-pin socket plug J1 joined to Arduino Nano A1 by named nets" width="900"></p>
+<p align="center"><img src="img/schematic.svg" alt="Schematic: 28-pin socket plug J1 joined to Arduino Nano A1 by named nets" width="900"></p>
 
 The same wiring as a KiCad schematic, in [`hardware/beerctl-plug/`](../hardware/beerctl-plug). It is generated from `netlist.csv` by `tools/schematic.py`; see [`hardware/README.md`](../hardware/README.md).
 

@@ -2,8 +2,9 @@
 """Build the KiCad schematic of the finished plug from hardware/netlist.csv.
 
 Writes hardware/beerctl-plug/beerctl-plug.kicad_sch (and a minimal .kicad_pro).
-Needs nothing but Python. If kicad-cli is on the PATH it also checks the
-schematic's netlist against the CSV and exports docs/img/schematic.svg.
+Also draws docs/img/schematic.svg, a picture of the sheet in the guide's figure
+style. Needs nothing but Python. If kicad-cli is on the PATH it also exports
+KiCad's own netlist from the sheet and checks it against the CSV.
 
     python3 tools/schematic.py
 """
@@ -31,7 +32,6 @@ LIBS = {
 STUB = 5.08
 JX, JY = 96.52, 86.36      # socket plug J1
 AX, AY = 193.04, 86.36     # Nano A1
-CROP = (20, 16, 205, 128)   # part of the A4 sheet shown in docs/img/schematic.svg, mm
 
 
 def uid(*key):
@@ -227,13 +227,126 @@ def build():
     pro = OUT / f"{NAME}.kicad_pro"
     if not pro.exists():
         pro.write_text('{\n  "meta": {\n    "filename": "%s.kicad_pro",\n    "version": 1\n  }\n}\n' % NAME)
-    return nets
+    return nets, rows, {num: v[0] for num, v in ap.items()}
 
 
-def verify_and_export(expected):
+# ---------------------------------------------------------------- picture of the sheet, in the guide's figure style
+# Same tokens as tools/guide.py: warm paper, near-black ink, Inter text, JetBrains Mono for data, flat corners,
+# and the guide's own wire colours per function group.
+INK, MUTE, FAINT, LINE, SUNKEN, CARD = "#0c0c0b", "#46443f", "#595854", "#cbc7be", "#f1f0ec", "#ffffff"
+MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+GROUPS = [  # (keyword in traced_function, colour, legend name); first match wins
+    ("load", "#c2338b", "loads"), ("buzzer", "#8a3ffc", "buzzer"), ("segment", "#d9730d", "display segments"),
+    ("temperature", "#0e8a8a", "temperature sensor"), ("display digit", "#1f6feb", "display digits / key line"),
+    ("5 V", "#b8860b", "5 V"), ("ground", "#141413", "ground"),
+]
+NANO_LEFT = ["1", "2", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]
+NANO_RIGHT = ["30", "27", "17", "28", "3", "18", "19", "20", "21", "22", "23", "24", "25", "26", "29", "4"]
+
+
+def group(func):
+    return next(((c, name) for key, c, name in GROUPS if key in func), (FAINT, "no lead"))
+
+
+def esc(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def figure(nets, rows, nano_names):
+    net_of = {node: net for net, nodes in nets.items() for node in nodes}
+    colour = {}
+    for r in rows:
+        net = net_of.get(f'J1.{r["socket_pin"]}')
+        if net:
+            colour[net] = group(r["traced_function"])[0]
+    RH, TW, STUB_PX = 26, 86, 26
+    W, top = 1280, 126
+    jx, jw, ax, aw = 392, 112, 1006, 132
+    jtop = top + RH                      # J1 has 14 rows, A1 has 16: centre J1 on A1
+    H = top + 16 * RH + 118
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Schematic of the finished plug" '
+         f'font-family="Inter, system-ui, -apple-system, Helvetica, Arial, sans-serif">',
+         f'<rect width="{W}" height="{H}" fill="{SUNKEN}"/>']
+    T = lambda x, y, t, size=13, fill=INK, anchor="start", weight=400, mono=False, extra="": (
+        f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" text-anchor="{anchor}" font-weight="{weight}"'
+        + (f' font-family="{MONO}"' if mono else "") + f'{extra}>{t}</text>')
+    # header
+    o.append(T(28, 38, "SCHEMATIC", 10.5, MUTE, weight=500, mono=True, extra=' letter-spacing="1.6"'))
+    o.append(T(28, 68, "Finished plug", 26, INK, weight=800, extra=' letter-spacing="-0.8"'))
+    o.append(T(214, 68, "Arduino Nano in place of U1", 14, MUTE))
+    o.append(f'<rect x="{W - 28 - 292}" y="42" width="292" height="30" fill="none" stroke="#c27a00" stroke-width="1.5"/>')
+    o.append(T(W - 28 - 146, 61.5, "PROVISIONAL · BANK 1 PIN MAP", 10.5, "#c27a00", "middle", 600, True, ' letter-spacing="1.2"'))
+    o.append(f'<line x1="28" y1="88" x2="{W - 28}" y2="88" stroke="{LINE}"/>')
+
+    def tag(x, y, text, col, left, power=False):
+        x0 = x - TW if left else x
+        fill, tcol = (col, "#ffffff") if power else (CARD, col)
+        return (f'<rect x="{x0}" y="{y - 10}" width="{TW}" height="20" fill="{fill}" stroke="{col}" stroke-width="1.5"/>'
+                + T(x0 + TW / 2, y + 4, esc(text), 11, tcol, "middle", 600, True))
+
+    def pin(x, y, left, num, net, inner, inner_w=600):
+        """One pin on a part edge at x: stub outwards, pad number over the stub, name inside the body."""
+        d = -1 if left else 1
+        col = colour.get(net, LINE) if net else LINE
+        o.append(f'<line x1="{x}" y1="{y}" x2="{x + d * STUB_PX}" y2="{y}" stroke="{col}" stroke-width="{2.5 if net else 1.5}"/>')
+        o.append(T(x - d * 10, y + 4.5, esc(inner), 12, INK, "start" if left else "end", inner_w, True))
+        if num:
+            o.append(T(x + d * 13, y - 5, num, 8.5, FAINT, "middle", 500, True))
+        ex = x + d * STUB_PX
+        if net:
+            o.append(tag(ex, y, net, col, left, power=net in ("+5V", "GND")))
+        else:
+            o.append(f'<path d="M{ex - 4},{y - 4} L{ex + 4},{y + 4} M{ex - 4},{y + 4} L{ex + 4},{y - 4}" stroke="{FAINT}" stroke-width="1.5"/>')
+        return ex + d * (TW if net else 4)
+
+    def part(x, y, w, h, ref, value, sub):
+        o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{CARD}" stroke="{INK}" stroke-width="1.5"/>')
+        o.append(T(x, y - 10, ref, 12, INK, weight=700, mono=True))
+        o.append(T(x + w, y - 10, esc(value), 12, MUTE, "end"))
+        o.append(T(x + w / 2, y + h + 20, esc(sub), 10, FAINT, "middle", 500, True, ' letter-spacing="1"'))
+
+    # J1, numbered as a DIP: 1 to 14 down the left, 15 to 28 up the right
+    part(jx, jtop - 6, jw, 14 * RH + 12, "J1", "U1 socket plug", "DIP-28 · 0.3 IN")
+    o.append(f'<path d="M{jx + jw / 2 - 11},{jtop - 6} a11,11 0 0 0 22,0" fill="{SUNKEN}" stroke="{INK}" stroke-width="1.5"/>')
+    for r in rows:
+        n = int(r["socket_pin"])
+        left = n <= 14
+        y = jtop + ((n - 1) if left else (28 - n)) * RH + RH / 2
+        net = net_of.get(f"J1.{n}")
+        edge = pin(jx if left else jx + jw, y, left, "", net, str(n))
+        fx = edge + (-12 if left else 12)
+        conf = f'<tspan font-family="{MONO}" font-size="9.5" fill="{FAINT}" letter-spacing="0.8"> {esc(r["confidence"].upper())}</tspan>'
+        o.append(T(fx, y + 4.5, esc(r["traced_function"]) + ("  " if not net else "") + conf, 13, INK if net else FAINT, "end" if left else "start"))
+    # A1
+    part(ax, top - 6, aw, 16 * RH + 12, "A1", "Arduino Nano", "USB-C CLONE")
+    for side, pads in ((True, NANO_LEFT), (False, NANO_RIGHT)):
+        off = (16 - len(pads)) / 2
+        for i, num in enumerate(pads):
+            y = top + (i + off) * RH + RH / 2
+            name = nano_names[num].replace("~{RESET}", "RST").replace("+5V", "5V")
+            pin(ax if side else ax + aw, y, side, num, net_of.get(f"A1.{num}"), name, 600 if net_of.get(f"A1.{num}") else 400)
+    # legend and notes
+    ly = top + 16 * RH + 62
+    o.append(f'<line x1="28" y1="{ly - 24}" x2="{W - 28}" y2="{ly - 24}" stroke="{LINE}"/>')
+    x = 28
+    for _, col, name in GROUPS:
+        o.append(f'<rect x="{x}" y="{ly - 10}" width="12" height="12" fill="{col}"/>')
+        o.append(T(x + 19, ly + 0.5, name, 12, MUTE))
+        x += 19 + len(name) * 6.6 + 26
+    o.append(f'<path d="M{x},{ly - 8} l8,8 m-8,0 l8,-8" stroke="{FAINT}" stroke-width="1.5"/>')
+    o.append(T(x + 16, ly + 0.5, "no lead", 12, MUTE))
+    o.append(T(28, ly + 30, "A tag is a net: the same name on J1 and on A1 is one lead. Names are S&lt;socket pin&gt;_&lt;Nano pin&gt;. "
+               "Small numbers on A1 are its pad numbers.", 12, MUTE))
+    o.append(T(W - 28, ly + 30, "hardware/beerctl-plug/beerctl-plug.kicad_sch", 10.5, FAINT, "end", 500, True))
+    o.append("</svg>")
+    (ROOT / "docs" / "img" / "schematic.svg").write_text("".join(o))
+
+
+
+def verify(expected):
     cli = shutil.which("kicad-cli")
     if not cli:
-        print("kicad-cli not found: schematic written, netlist check and SVG export skipped")
+        print("kicad-cli not found: schematic written, netlist check skipped")
         return 0
     sch = OUT / f"{NAME}.kicad_sch"
     with tempfile.TemporaryDirectory() as tmp:
@@ -246,13 +359,6 @@ def verify_and_export(expected):
             nodes = {n for n in nodes if not n.startswith("#")}
             if len(nodes) > 1 or not m.group(1).startswith("unconnected-"):
                 got[m.group(1).lstrip("/")] = nodes
-        svgdir = Path(tmp) / "svg"
-        subprocess.run([cli, "sch", "export", "svg", "-o", str(svgdir), "--exclude-drawing-sheet", "--no-background-color",
-                        str(sch)], check=True, capture_output=True)
-        svg = next(svgdir.glob("*.svg")).read_text()
-        svg = re.sub(r'width="[\d.]+mm" height="[\d.]+mm" viewBox="[^"]*"', f'viewBox="{CROP[0]} {CROP[1]} {CROP[2]} {CROP[3]}"', svg, count=1)
-        svg = re.sub(r"<title>.*?</title>", "<title>beerctl finished plug schematic</title>", svg, count=1)   # drop the export date
-        (ROOT / "docs" / "img" / "schematic.svg").write_text(svg)
     if got != expected:
         for k in sorted(set(got) | set(expected)):
             if got.get(k) != expected.get(k):
@@ -263,4 +369,6 @@ def verify_and_export(expected):
 
 
 if __name__ == "__main__":
-    sys.exit(verify_and_export(build()))
+    nets, rows, nano_names = build()
+    figure(nets, rows, nano_names)
+    sys.exit(verify(nets))

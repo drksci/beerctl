@@ -15,14 +15,15 @@ The pin map is the bank 1 map from the rig, and stays provisional until the snif
 
 ## Schematic
 
-<p align="center"><img src="../docs/img/schematic.svg" alt="KiCad schematic: 28-pin socket plug J1 joined to Arduino Nano A1 by named nets" width="900"></p>
+<p align="center"><img src="../docs/img/schematic.svg" alt="Schematic: 28-pin socket plug J1 joined to Arduino Nano A1 by named nets" width="900"></p>
 
 `beerctl-plug/beerctl-plug.kicad_sch` is written by `tools/schematic.py` from `netlist.csv`, so change the CSV and run the script; edits made to the sheet in KiCad are overwritten. It is in KiCad 7 format and opens in KiCad 7 or later.
 
 - Each net is named `S<socket pin>_<Nano pin>`, for example `S15_A6`. Socket pin 5 is `+5V` and pin 24 is `GND`, tied to both of the Nano's ground pins.
 - Socket pins 21 to 23 and 25 to 28, and the Nano's D0, D1, D13, 3V3, AREF, VIN and both resets, carry no-connect marks.
 - `J1` has the `DIP-28_W7.62mm_Socket` footprint and `A1` has `Arduino_Nano`, so the sheet is ready for a board layout.
-- When `kicad-cli` is installed the script also exports KiCad's own netlist from the sheet, compares it pin for pin with the CSV, and writes the picture above. Without it, only the sheet is written.
+- The picture above is drawn by the same script from the same data, in the guide's figure style and wire colours. It is not KiCad's own plot.
+- When `kicad-cli` is installed the script also exports KiCad's netlist from the sheet and compares it pin for pin with the CSV. Without it, the sheet and the picture are still written.
 
 `symbols/beerctl.kicad_sym` holds the five library symbols the sheet uses (`Arduino_Nano_v3.x`, `Conn_02x14_Counter_Clockwise`, `+5V`, `GND`, `PWR_FLAG`), copied from the KiCad symbol library under the same licence as the footprints. The Nano symbol is flattened, because the library defines it as an extension of `Arduino_Nano_v2.x`.
 
