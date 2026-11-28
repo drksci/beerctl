@@ -1,13 +1,14 @@
 # Hardware design files
 
-Code, wiring, schematic, adapter board and physical layout for the finished plug.
+Code, wiring, schematic, perfboard layout, adapter board and physical layout for the finished plug.
 
 | View | File | What it holds |
 |---|---|---|
 | Code | [`firmware/beerctl/`](../firmware/beerctl) | Arduino sketch. Pin assignments are in `config.h`. |
 | Wiring | [`netlist.csv`](netlist.csv) | One row per socket pin: traced function, confidence, the Nano pin it uses on the rig and in the finished plug. |
 | Schematic | [`beerctl-plug/`](beerctl-plug) | KiCad project: the Nano (`A1`) and the 28-pin plug (`J1`), built from `netlist.csv`. |
-| Board | [`beerctl-plug/beerctl-plug.kicad_pcb`](beerctl-plug/beerctl-plug.kicad_pcb) | Stacked adapter board: the Nano over the plug, two copper layers, routed. Provisional. |
+| Perfboard | [`perfboard.csv`](perfboard.csv) | The same wiring on off-the-shelf perfboard: one row per joint to make. Nothing to order. Provisional. |
+| Board | [`beerctl-plug/beerctl-plug.kicad_pcb`](beerctl-plug/beerctl-plug.kicad_pcb) | Fabricated alternative to the perfboard: two copper layers, routed. Has to be ordered. Provisional. |
 | Physical | [`docs/img/physical-wiring.svg`](../docs/img/physical-wiring.svg) | Plug and Nano to scale with every lead, drawn from the footprints below. |
 
 <p align="center"><img src="../docs/img/physical-wiring.svg" alt="Finished plug and Nano to scale, with each lead routed from a plug cup to a Nano pad" width="820"></p>
@@ -29,16 +30,44 @@ The pin map is the bank 1 map from the rig, and stays provisional until the snif
 
 `symbols/beerctl.kicad_sym` holds the five library symbols the sheet uses (`Arduino_Nano_v3.x`, `Conn_02x14_Counter_Clockwise`, `+5V`, `GND`, `PWR_FLAG`), copied from the KiCad symbol library under the same licence as the footprints. The Nano symbol is flattened, because the library defines it as an extension of `Arduino_Nano_v2.x`.
 
+## Perfboard build
+
+<p align="center"><img src="../docs/img/perfboard.svg" alt="Perfboard layout: parts from above, joints on the solder side, and the stack from the side" width="900"></p>
+
+A way to stand the Nano over the socket with shop parts and no board to order. It is untested, and it is an alternative to the flying leads in the build guide, not a replacement for them: the flying-lead plug needs none of this.
+
+The Nano and the plug both have pins 2.54 mm apart, so both fit perfboard. Only their row widths differ: 6 holes for the Nano, 3 for the plug. The plug sits inside the Nano's rows, one hole off-centre, and three holes along so that plug pins 6 to 12 land beside D6 to D12.
+
+| Part | Jaycar | For |
+|---|---|---|
+| Pad-per-hole experimenters board, small | [HP9550](https://www.jaycar.com.au/universal-pre-punched-experimenters-board-small/p/HP9550) | Cut a piece 19 by 9 holes. Must be pad-per-hole, not stripboard. |
+| 40-pin female header strip, optional | [HM3230](https://www.jaycar.com.au/40-pin-female-header-strip/p/HM3230) | Two 15-way pieces, if the Nano should unplug. Otherwise solder the Nano's own pins into the board. |
+| Posts | none | 28 pieces of stiff thin wire about 12 mm long. Resistor leg offcuts are the right size for a machined socket. |
+
+The plug itself is the one from the guide's Deliver stage: two PI6454 machined sockets end to end on a PI6510 riser.
+
+1. Cut the board. Fit the Nano, or its socket strips, in columns 0 and 6 from the plain side and solder it.
+2. On the copper side make the joints in [`perfboard.csv`](perfboard.csv): 7 solder bridges, 4 bare links and 10 insulated wires. Do them before the plug goes on, while the pads are easy to reach.
+3. Push a post through each of the 28 plug holes from the plain side so about 8 mm hangs below the copper, and solder it to its pad. Keep them straight and the same length, like the legs of a chip. The 7 posts on unused pins carry no signal and are there to hold the board.
+4. Press the 28 posts into the cups of the plug, pin 1 to hole column 1, row 3, the way a chip goes into a socket. If they are loose, solder each post into its cup from the side.
+5. Meter check as in the guide: 5 V to ground not shorted, each plug pin rings through to its Nano pin, and no neighbours shorted.
+
+Two places need care, because a slip there shorts a supply to a signal. Plug pin 5 (5 V) sits beside D5 and must not bridge to it. Plug pin 1 sits beside the Nano's GND pad and must not bridge to it. The script prints both.
+
+Not checked: whether the stack is low enough to clear the parts around U1, whether a given post wire grips in a PI6454 cup (22 AWG tinned copper wire, 0.71 mm, is probably too thick), and which way the USB socket should face. Try one post in a cup, and offer the stack up to the fridge, before doing all 28. The layout follows the bank 1 pin map, so build it only after the sniff stage has confirmed every pin.
+
+`tools/perfboard.py` writes the CSV and the picture from `netlist.csv`.
+
 ## Adapter board
 
 <p align="center"><img src="../docs/img/adapter-board.svg" alt="Adapter board, front and back copper: Nano pads outside, plug pads inside, every lead routed" width="900"></p>
 
-`beerctl-plug/beerctl-plug.kicad_pcb` replaces the flying leads with a 47.8 × 30.8 mm two-layer board. It is written by `tools/board.py` from the same CSV, so run the script after any change to the pin map.
+`beerctl-plug/beerctl-plug.kicad_pcb` is the fabricated version of the same idea, a 47.8 × 30.8 mm two-layer board. It has to be ordered from a board house, and its plug pins are machined male pin strips, which Jaycar does not stock. Prefer the perfboard build above unless you want to order parts. It is written by `tools/board.py` from the same CSV, so run the script after any change to the pin map.
 
 **Do not order it yet.** It follows the bank 1 pin map, which the sniff stage has not confirmed. Nobody has checked that a Nano standing over the U1 socket clears the parts around it, or which way the USB socket should face; the board puts USB at the socket's notch end.
 
 - The Nano stands on socket strips on the front. The plug is two 14-way machined pin strips soldered so the pins leave the back and go into the U1 socket. Solder the plug strips before the Nano's strips, because the plug's joints end up under the Nano.
-- The plug's rows sit between the Nano's rows and half a pitch along, so tracks leaving the plug pass between the Nano's pads.
+- The plug's rows sit between the Nano's rows and half a pitch along, so tracks leaving the plug pass between the Nano's pads. That half-hole shift is why this layout cannot be copied onto perfboard.
 - Plug pins 1 to 12 step straight across to D2 to D12 on the front. Pins 15 to 20 and ground go out to lanes beside the A row on the back. 5 V, A0 and A1 cross under the Nano on the back.
 - Signal tracks are 0.25 mm, 5 V and ground 0.4 mm, vias 0.6 mm with a 0.3 mm hole, clearance at least 0.2 mm.
 - The pads take their position, size and hole from the footprints below, but the board carries its own plain copies of them, because these footprint files are in a newer format than KiCad 9 reads.
