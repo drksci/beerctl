@@ -1,8 +1,23 @@
-# beerctl
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.svg">
+    <img src="docs/img/hero-light.svg" alt="beerctl: one chip out, one Arduino Nano in. The fridge's display shows 3.2 degrees and a setpoint of 3, then scrolls BEER?" width="100%">
+  </picture>
+</p>
 
-beerctl turns an Omega / Neil Perry Kitchen NPW46 dual-zone wine cooler into a single-zone beer fridge by replacing one chip. An Arduino Nano takes over from the original 28-pin controller, on a plug that sits in the old chip's socket. Nothing has run on the fridge yet (read: both sketches compile, and that is all that has been proven).
+<p align="center">
+  <a href="docs/build-guide.md"><b>Build guide</b></a> ·
+  <a href="docs/BUILD-GUIDE.pdf">Print-ready PDF</a> ·
+  <a href="docs/hardware.md">Hardware</a> ·
+  <a href="docs/pin-map.md">Pin map</a> ·
+  <a href="docs/usage.md">Using it</a> ·
+  <a href="hardware/README.md">Design files</a>
+</p>
 
-<p align="center"><img src="docs/img/finished-build.svg" alt="A 28-pin plug on a riser in the old chip's socket, with flying leads to an Arduino Nano" width="860"></p>
+beerctl turns an Omega / Neil Perry Kitchen NPW46 dual-zone wine cooler into a single-zone beer fridge by replacing one chip. An Arduino Nano takes over from the original 28-pin controller, on a plug that sits in the old chip's socket.
+
+> [!WARNING]
+> Nothing has run on the fridge yet. Both sketches compile, and that is all that has been proven. The socket's pin map is mostly a guess from a backlit photo until the sniff stage measures it.
 
 ## What changes
 
@@ -10,7 +25,29 @@ The glass display, the four touch pads, the fan and relay drivers, the 5 V regul
 
 <p align="center"><img src="docs/img/system.svg" alt="Block diagram of the main board with only the U1 socket changing" width="860"></p>
 
-The firmware runs one zone with a setpoint from 0 to 18 °C, where the stock wine setting stopped at about 5 °C. It enforces a 3 minute start delay and a 5 minute rest between compressor runs, forces a defrost pause after 6 hours of accumulated run time, and cuts the compressor below −0.5 °C so cans survive. When nobody has touched the glass for 12 seconds, the display fills the idle time with `BEER?`, `ICE COLD` and `FEED ME`.
+## What it does
+
+| | |
+|---|---|
+| **One zone, colder** | A setpoint from 0 to 18 °C, where the stock wine setting stopped at about 5 °C. |
+| **Kind to the compressor** | A 3 minute start delay and a 5 minute rest between runs. |
+| **Defrosts itself** | A forced pause after 6 hours of accumulated compressor run time. |
+| **Cans survive** | The compressor is cut below −0.5 °C, whatever the setpoint. |
+| **Talks back** | After 12 seconds without a touch, the display fills the idle time with `BEER?`, `ICE COLD` and `FEED ME`. |
+
+<p align="center"><img src="docs/img/thermostat.svg" alt="Cabinet temperature cycling between cut-in and cut-out, with compressor on and rest periods underneath" width="860"></p>
+
+The banner's display is drawn from the firmware's own seven-segment font and message list. It is an illustration, not a photo: the order of the four pads on the real glass may differ. Day-to-day operation is in [docs/usage.md](docs/usage.md).
+
+## Build in five stages
+
+The build proves the pin map on a plug-in rig before anything is soldered. The Nano first listens while the original chip runs the fridge, then takes over through the same leads, and only then do those leads get soldered into a plug.
+
+<p align="center"><img src="docs/img/stages.svg" alt="Five stages: bench check, harness, sniff, swap, deliver. Only the last one needs solder" width="100%"></p>
+
+The full procedure is in [docs/build-guide.md](docs/build-guide.md), and as a print-ready PDF in [docs/BUILD-GUIDE.pdf](docs/BUILD-GUIDE.pdf).
+
+<p align="center"><img src="docs/img/rig-modes.svg" alt="The rig in stage 3, where the old chip runs and the Nano listens, and in stage 4, where the Nano drives" width="860"></p>
 
 ## Parts
 
@@ -27,19 +64,42 @@ Four catalogue items, $30.30 at Jaycar on 28 November 2026, on top of a Nano clo
 
 A single 28-pin machined socket, [PI6466](https://www.jaycar.com.au/28-pin-gold-insert-machined-pin-ic-socket/p/PI6466) ($3.25), can replace both PI6454 if it is the narrow kind. Jaycar's page does not say which it is, so the 14-pin pair is the listed part: 14-pin sockets only come narrow.
 
-## Build
+## Three ways to finish
 
-The socket's pin map is mostly a guess from a backlit photo, so the build proves it on a plug-in rig before anything is soldered. The Nano first listens while the original chip runs the fridge, then takes over through the same leads, and only then do those leads get soldered into a plug.
+The build guide ends with flying leads. Two tidier finishes stand the Nano over the socket; both are drawn and neither has been built.
 
-| Stage | What happens | Solder |
+<p align="center"><img src="docs/img/finish.svg" alt="Three finishes side by side: flying leads to a Nano beside the board, the Nano on perfboard over the socket, and the Nano on a fabricated board over the socket" width="100%"></p>
+
+| Finish | Needs | Where |
 |---|---|---|
-| Bench check | The rig sketch is flashed over USB. The fridge is not involved. | none |
-| Harness | Jumper leads run from the chip socket to a breadboard holding the old chip. | none |
-| Sniff | The Nano reports what every socket pin does while the old chip is in control. | none |
-| Swap | The old chip comes out and the Nano drives the fridge through the same leads for a day. | none |
-| Deliver | The proven leads are soldered into one plug, which goes into the socket on its riser. | one plug |
+| Flying leads | The four Jaycar parts above. | [docs/build-guide.md](docs/build-guide.md) |
+| Perfboard | A pad-per-hole board and resistor leg offcuts. Nothing to order. | [hardware/README.md](hardware/README.md#perfboard-build), [perfboard.csv](hardware/perfboard.csv) |
+| Fabricated board | A board house order, and machined male pin strips that Jaycar does not stock. | [hardware/README.md](hardware/README.md#adapter-board), [KiCad project](hardware/beerctl-plug) |
 
-The full procedure is in [docs/build-guide.md](docs/build-guide.md), and as a print-ready PDF in [docs/BUILD-GUIDE.pdf](docs/BUILD-GUIDE.pdf). Board photos, both pinouts, the harness table and a to-scale wiring drawing are in [docs/hardware.md](docs/hardware.md).
+## Design files
+
+Everything is generated from one pin map, so the drawings, the KiCad files and the guide cannot disagree.
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/hardware.md#schematic"><img src="docs/img/schematic.svg" alt="Schematic: the 28-pin plug joined to the Nano by named nets"></a></td>
+    <td width="50%"><a href="docs/hardware.md#physical-wiring"><img src="docs/img/physical-wiring.svg" alt="Plug and Nano to scale with every lead routed"></a></td>
+  </tr>
+  <tr>
+    <td><b>Schematic.</b> A KiCad sheet of the plug and the Nano, one named net per lead.</td>
+    <td><b>Wiring, to scale.</b> Drawn from the standard KiCad footprints.</td>
+  </tr>
+  <tr>
+    <td><a href="docs/hardware.md#perfboard-build"><img src="docs/img/perfboard.svg" alt="Perfboard layout: parts from above, joints on the solder side, and the stack"></a></td>
+    <td><a href="docs/hardware.md#socket-pinout"><img src="docs/img/socket-pinout.svg" alt="The U1 socket from above with each pin's traced function"></a></td>
+  </tr>
+  <tr>
+    <td><b>Perfboard.</b> Every joint on the 2.54 mm grid, listed in a CSV.</td>
+    <td><b>Socket pinout.</b> What the board traces say each pin does.</td>
+  </tr>
+</table>
+
+Board photos, both pinouts and the harness table are in [docs/hardware.md](docs/hardware.md). The evidence behind each pin is in [docs/pin-map.md](docs/pin-map.md).
 
 ## Status
 
@@ -47,12 +107,16 @@ The full procedure is in [docs/build-guide.md](docs/build-guide.md), and as a pr
 - 4 of the 28 socket pins are confirmed or traced end to end: 5 V, ground, the buzzer and one temperature sensor. The rest are marked "likely" in [docs/pin-map.md](docs/pin-map.md) until the sniff stage measures them.
 - `config.h` ships with `MAP_CONFIRMED 0`. In that state the firmware runs the display, pads and sensor, and never drives the compressor, fans, light or buzzer.
 - How the four touch pads reach the chip is unknown. Five display wires serve four digits and four pads, so the pads almost certainly share one line; the firmware reads a shared line either as a resistor ladder or once per digit slot of the display scan.
+- The KiCad schematic passes ERC and the fabricated board passes DRC on KiCad 9.0.9. Neither the perfboard layout nor the fabricated board has been built.
 
-Three approaches were dropped along the way. Reflashing the original chip is not practical: the ABOV MC80F0708 carries a read-lock bit, programs only on a parallel writer and needs ABOV's own C toolchain. A perfboard daughterboard gave way to the socket plug because Jaycar stocks no machined male header strips; an untested perfboard layout that stands on wire posts soldered into the plug's cups is in [hardware/README.md](hardware/README.md). An ESP32-C3 target is still in the source, uncompiled and unsupported.
+Three approaches were dropped along the way. Reflashing the original chip is not practical: the ABOV MC80F0708 carries a read-lock bit, programs only on a parallel writer and needs ABOV's own C toolchain. A perfboard daughterboard on machined male header strips gave way to the socket plug because Jaycar stocks no such strips; the perfboard finish above stands on wire posts in the plug's cups instead. An ESP32-C3 target is still in the source, uncompiled and unsupported.
 
 ## Safety
 
-The power board carries 240 V for the compressor relay and transformer. Its cover stays on, and the fridge is unplugged at the wall before any lead on the main board is plugged, unplugged or moved. Whether the low-voltage side of this fridge is isolated from mains has not been confirmed, so a laptop connected to the rig by USB runs on battery.
+> [!CAUTION]
+> The power board carries 240 V for the compressor relay and transformer. Its cover stays on, and the fridge is unplugged at the wall before any lead on the main board is plugged, unplugged or moved.
+
+Whether the low-voltage side of this fridge is isolated from mains has not been confirmed, so a laptop connected to the rig by USB runs on battery.
 
 ## Repository layout
 
@@ -60,16 +124,17 @@ The power board carries 240 V for the compressor relay and transformer. Its cove
 firmware/rig/       sniff and drive the socket from the Nano over serial (stages 1 to 4)
 firmware/beerctl/   the controller: pins and options in config.h, messages in messages.h
 docs/               build guide (Markdown and PDF), hardware reference, pin map, usage
-docs/img/           figures, generated by tools/guide.py
+docs/img/           figures, all generated by the scripts in tools/
 hardware/           netlist, KiCad schematic, perfboard layout and adapter board for the finished plug, and the footprints they are made from
 photos/             the boards as found
-tools/guide.py      regenerates the figures and the PDF
-tools/schematic.py  regenerates the KiCad schematic from hardware/netlist.csv
-tools/board.py      regenerates the adapter board from hardware/netlist.csv
-tools/perfboard.py  regenerates the perfboard layout from hardware/netlist.csv
+tools/guide.py      regenerates the figures and the PDF, and runs the scripts below
+tools/brand.py      the README banner, stages strip and finishes figure
+tools/schematic.py  the KiCad schematic, from hardware/netlist.csv
+tools/perfboard.py  the perfboard layout, from hardware/netlist.csv
+tools/board.py      the adapter board, from hardware/netlist.csv
 ```
 
-`python3 tools/guide.py` rebuilds `docs/BUILD-GUIDE.pdf` and `docs/img/*.svg` with headless Chrome or Chromium, and runs `tools/schematic.py`, `tools/perfboard.py` and `tools/board.py` first. The PDF is set in Inter and JetBrains Mono (both SIL OFL); the generator reads them from `docs/fonts/inter.woff2` and `docs/fonts/jetbrains-mono.woff2`, which are not committed, and falls back to fonts of the same names installed on the system without them.
+`python3 tools/guide.py` rebuilds `docs/BUILD-GUIDE.pdf` and `docs/img/*.svg` with headless Chrome or Chromium. The PDF is set in Inter and JetBrains Mono (both SIL OFL); the generator reads them from `docs/fonts/inter.woff2` and `docs/fonts/jetbrains-mono.woff2`, which are not committed, and falls back to fonts of the same names installed on the system without them.
 
 ## Licence
 

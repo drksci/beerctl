@@ -745,7 +745,7 @@ def export_figures():
 
 def build():
     export_netlist()                                             # the schematic and board are drawn from the CSV, so write it first
-    for tool in ("schematic.py", "perfboard.py", "board.py"):
+    for tool in ("brand.py", "schematic.py", "perfboard.py", "board.py"):
         subprocess.run([sys.executable, str(ROOT / "tools" / tool)], check=True)
     parts, _ = parts_table(PARTS)
     body = f"""
