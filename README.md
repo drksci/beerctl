@@ -14,6 +14,10 @@
   <a href="hardware/README.md">Design files</a>
 </p>
 
+<p align="center">
+  <a href="https://drksci.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://drksci.com/badge/by-drksci-dark.svg"><img src="https://drksci.com/badge/by-drksci.svg" alt="by drksci" height="20"></picture></a>
+</p>
+
 beerctl turns an Omega / Neil Perry Kitchen NPW46 dual-zone wine cooler into a single-zone beer fridge by replacing one chip. An Arduino Nano takes over from the original 28-pin controller, on a plug that sits in the old chip's socket.
 
 > [!WARNING]
@@ -135,6 +139,12 @@ tools/board.py      the adapter board, from hardware/netlist.csv
 ```
 
 `python3 tools/guide.py` rebuilds `docs/BUILD-GUIDE.pdf` and `docs/img/*.svg` with headless Chrome or Chromium. The PDF is set in Inter and JetBrains Mono (both SIL OFL); the generator reads them from `docs/fonts/inter.woff2` and `docs/fonts/jetbrains-mono.woff2`, which are not committed, and falls back to fonts of the same names installed on the system without them.
+
+## Support
+
+This project turns a wine fridge into a beer fridge, so supporting it with a beer is thematically compulsory. The goal is the sniff stage: measure the socket's real pin map, then let the Nano chill its first carton.
+
+<p><a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="https://drksci.com/badge/shout-a-beer-dark.svg"><img src="https://drksci.com/badge/shout-a-beer.svg" alt="Shout a beer on Ko-fi" height="20"></picture></a></p>
 
 ## Licence
 
